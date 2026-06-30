@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual Environment
+venv/
+.venv/
+env/
+
+# VS Code
+.vscode/
+
+# JetBrains
+.idea/
+
+# Output Files
+outputs/*
+!outputs/.gitkeep
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Model Cache
+*.pt
+*.ckpt
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Dataset
+data/
+
+# Outputs
+outputs/
+
+# Python cache
+__pycache__/
