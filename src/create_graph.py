@@ -1,64 +1,56 @@
-import cv2
+import math
 import networkx as nx
-import matplotlib.pyplot as plt
 
-from skimage.morphology import skeletonize
 
-# Load mask
-mask = cv2.imread(
-    "data/train/104_mask.png",
-    0
-)
+def create_road_graph(skeleton):
+    """
+    Creates a weighted road graph from a skeleton image.
 
-mask = cv2.resize(mask, (256,256))
+    Parameters:
+        skeleton (numpy.ndarray):
+            Binary skeleton image (True/False or 0/1)
 
-binary = mask > 0
+    Returns:
+        networkx.Graph:
+            Weighted road graph
+    """
 
-skeleton = skeletonize(binary)
+    G = nx.Graph()
 
-# Create graph
-G = nx.Graph()
+    rows, cols = skeleton.shape
 
-rows, cols = skeleton.shape
+    for y in range(rows):
+        for x in range(cols):
 
-for y in range(rows):
-    for x in range(cols):
-
-        if skeleton[y, x]:
+            if not skeleton[y, x]:
+                continue
 
             G.add_node((x, y))
 
+            # 8-connected neighbourhood
             for dx in [-1, 0, 1]:
                 for dy in [-1, 0, 1]:
+
+                    # Skip the current pixel
+                    if dx == 0 and dy == 0:
+                        continue
 
                     nx_ = x + dx
                     ny_ = y + dy
 
                     if (
-                        0 <= nx_ < cols
-                        and
-                        0 <= ny_ < rows
+                        0 <= nx_ < cols and
+                        0 <= ny_ < rows and
+                        skeleton[ny_, nx_]
                     ):
 
-                        if skeleton[ny_, nx_]:
+                        # Euclidean distance
+                        distance = math.sqrt(dx**2 + dy**2)
 
-                            G.add_edge(
-                                (x, y),
-                                (nx_, ny_)
-                            )
+                        G.add_edge(
+                            (x, y),
+                            (nx_, ny_),
+                            weight=distance
+                        )
 
-plt.figure(figsize=(8,8))
-
-plt.imshow(
-    skeleton,
-    cmap="gray"
-)
-
-plt.title(
-    "Road Skeleton"
-)
-
-plt.show()
-
-print("Nodes:", G.number_of_nodes())
-print("Edges:", G.number_of_edges())
+    return G

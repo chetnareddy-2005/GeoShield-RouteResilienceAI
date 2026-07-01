@@ -3,6 +3,8 @@ import networkx as nx
 import matplotlib.pyplot as plt
 from skimage.morphology import skeletonize
 
+from src.create_graph import create_road_graph
+
 # Load mask
 mask = cv2.imread(
     "data/train/104_mask.png",
@@ -17,42 +19,17 @@ binary = mask > 0
 # Skeletonize
 skeleton = skeletonize(binary)
 
-# Create graph
-G = nx.Graph()
-
-rows, cols = skeleton.shape
-
-for y in range(rows):
-    for x in range(cols):
-
-        if skeleton[y, x]:
-
-            G.add_node((x, y))
-
-            for dx in [-1, 0, 1]:
-                for dy in [-1, 0, 1]:
-
-                    nx_ = x + dx
-                    ny_ = y + dy
-
-                    if (
-                        0 <= nx_ < cols
-                        and
-                        0 <= ny_ < rows
-                    ):
-
-                        if skeleton[ny_, nx_]:
-
-                            G.add_edge(
-                                (x, y),
-                                (nx_, ny_)
-                            )
+# Create weighted graph
+G = create_road_graph(skeleton)
 
 print(f"Nodes: {G.number_of_nodes()}")
 print(f"Edges: {G.number_of_edges()}")
 
-# Betweenness Centrality
-centrality = nx.betweenness_centrality(G)
+# Weighted Betweenness Centrality
+centrality = nx.betweenness_centrality(
+    G,
+    weight="weight"
+)
 
 # Sort descending
 top_nodes = sorted(
@@ -64,19 +41,15 @@ top_nodes = sorted(
 print("\nTop 10 Critical Nodes:\n")
 
 for node, score in top_nodes[:10]:
-    print(
-        f"Node: {node} | Score: {score:.4f}"
-    )
+    print(f"Node: {node} | Score: {score:.4f}")
 
 # Most critical node
 critical_node = top_nodes[0][0]
 
-print(
-    f"\nMost Critical Node: {critical_node}"
-)
+print(f"\nMost Critical Node: {critical_node}")
 
 # Visualization
-plt.figure(figsize=(8,8))
+plt.figure(figsize=(8, 8))
 
 plt.imshow(
     skeleton,
@@ -92,9 +65,7 @@ plt.scatter(
     label="Critical Junction"
 )
 
-plt.title(
-    "Critical Junction Detection"
-)
+plt.title("Weighted Critical Junction Detection")
 
 plt.legend()
 

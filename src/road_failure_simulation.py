@@ -2,53 +2,38 @@ import cv2
 import networkx as nx
 from skimage.morphology import skeletonize
 
-# Load mask
+from src.create_graph import create_road_graph
+
+# -------------------------------
+# Configuration
+# -------------------------------
+
+TOP_K_FAILURES = 5
+
+# -------------------------------
+# Load Mask
+# -------------------------------
+
 mask = cv2.imread(
     "data/train/104_mask.png",
     0
 )
 
-mask = cv2.resize(mask, (256,256))
+mask = cv2.resize(mask, (256, 256))
 
 binary = mask > 0
 
 skeleton = skeletonize(binary)
 
-# Create graph
-G = nx.Graph()
+# -------------------------------
+# Create Weighted Graph
+# -------------------------------
 
-rows, cols = skeleton.shape
+G = create_road_graph(skeleton)
 
-for y in range(rows):
-    for x in range(cols):
-
-        if skeleton[y,x]:
-
-            G.add_node((x,y))
-
-            for dx in [-1,0,1]:
-                for dy in [-1,0,1]:
-
-                    nx_ = x + dx
-                    ny_ = y + dy
-
-                    if (
-                        0 <= nx_ < cols
-                        and
-                        0 <= ny_ < rows
-                    ):
-
-                        if skeleton[ny_,nx_]:
-
-                            G.add_edge(
-                                (x,y),
-                                (nx_,ny_)
-                            )
-
-# Original graph stats
-print("\nBefore Failure")
-print("Nodes:", G.number_of_nodes())
-print("Edges:", G.number_of_edges())
+print("\n========== BEFORE FAILURE ==========")
+print("Nodes :", G.number_of_nodes())
+print("Edges :", G.number_of_edges())
 
 largest_before = len(
     max(
@@ -57,30 +42,44 @@ largest_before = len(
     )
 )
 
-print(
-    "Largest Connected Component:",
-    largest_before
+print("Largest Connected Component :", largest_before)
+
+# -------------------------------
+# Weighted Betweenness
+# -------------------------------
+
+centrality = nx.betweenness_centrality(
+    G,
+    weight="weight"
 )
 
-# Find critical node
-centrality = nx.betweenness_centrality(G)
-
-critical_node = max(
-    centrality,
-    key=centrality.get
+top_nodes = sorted(
+    centrality.items(),
+    key=lambda item: item[1],
+    reverse=True
 )
 
-print(
-    "\nRemoving Critical Node:",
-    critical_node
-)
+# -------------------------------
+# Remove Top-K Critical Nodes
+# -------------------------------
 
-# Remove node
-G.remove_node(
-    critical_node
-)
+nodes_to_remove = [
+    node
+    for node, score in top_nodes[:TOP_K_FAILURES]
+]
 
-# After failure
+print("\nRemoving Critical Nodes:")
+
+for node in nodes_to_remove:
+    print(node)
+    G.remove_node(node)
+
+# -------------------------------
+# After Failure
+# -------------------------------
+
+print("\n========== AFTER FAILURE ==========")
+
 largest_after = len(
     max(
         nx.connected_components(G),
@@ -88,20 +87,18 @@ largest_after = len(
     )
 )
 
-print("\nAfter Failure")
+print("Largest Connected Component :", largest_after)
 
-print(
-    "Largest Connected Component:",
+connectivity_loss = (
+    largest_before -
     largest_after
 )
 
-damage = (
+print("Connectivity Loss :", connectivity_loss)
+
+resilience = (
+    largest_after /
     largest_before
-    -
-    largest_after
-)
+) * 100
 
-print(
-    "Connectivity Loss:",
-    damage
-)
+print(f"Resilience Score : {resilience:.2f}%")
