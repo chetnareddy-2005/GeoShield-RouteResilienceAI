@@ -14,7 +14,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from src.load_data import RoadDataset
-from models.unet import UNet
+from models.attention_unet import AttentionUNet
 
 # Dataset
 dataset = RoadDataset("data/train")
@@ -27,7 +27,23 @@ loader = DataLoader(
 )
 
 # Model
-model = UNet()
+model = AttentionUNet()
+
+# Resume Training if checkpoint exists
+if os.path.exists("models/attention_unet.pth"):
+
+    print("Found existing checkpoint.")
+
+    model.load_state_dict(
+        torch.load(
+            "models/attention_unet.pth",
+            map_location="cpu"
+        )
+    )
+
+    print("Resuming previous training...")
+
+
 
 # Loss
 criterion = torch.nn.BCELoss()
@@ -38,11 +54,11 @@ optimizer = torch.optim.Adam(
     lr=0.001
 )
 
-print("Training Started...")
+print("Attention U-Net Training Started...")
 
-for epoch in range(3):
+for epoch in range(13):
 
-    print(f"\nEpoch {epoch+1}/3")
+    print(f"\nEpoch {epoch+1}/13")
 
     for batch_idx, (images, masks) in enumerate(loader):
 
@@ -62,12 +78,12 @@ for epoch in range(3):
         if batch_idx % 100 == 0:
 
             print(
-                f"Batch {batch_idx} | Loss: {loss.item():.4f}"
-            )
+    f"Epoch {epoch+1} | Batch {batch_idx+1}/{len(loader)} | Loss: {loss.item():.4f}"
+)
 
     torch.save(
         model.state_dict(),
-        "models/unet.pth"
+        "models/attention_unet.pth" 
     )
 
     print(
@@ -78,6 +94,4 @@ for epoch in range(3):
     print("Total Batches:", len(loader))
 
 
-torch.save(model.state_dict(),"models/unet.pth")
-
-print("Training Complete!")
+print("Attention U-Net Training Complete!")
